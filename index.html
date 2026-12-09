@@ -8,7 +8,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
 body {
-min-height: 100vh;
+min-height: 100dvh;
 display: flex;
 align-items: center;
 justify-content: center;
@@ -16,7 +16,7 @@ background: radial-gradient(circle at top, #1e2430 0%, #0f1218 100%);
 font-family: "Pretendard", "Apple SD Gothic Neo", sans-serif;
 color: #f1f3f5;
 padding: 20px;
-overflow: hidden;
+overflow-x: hidden;
 }
 
 .app {
@@ -139,6 +139,7 @@ color: #f8f9fa;
 font-size: 21px;
 font-weight: 700;
 cursor: pointer;
+touch-action: manipulation;
 box-shadow: 0 4px 0 #151922;
 transition: transform 0.08s ease, box-shadow 0.08s ease;
 user-select: none;
@@ -156,24 +157,15 @@ color: #adb5bd;
 
 /* ================= 2. 추억 앨범 화면 ================= */
 .memory-stage {
-position: absolute;
-inset: 0;
-display: flex;
+display: none;
 flex-direction: column;
 align-items: center;
 justify-content: center;
-opacity: 0;
-pointer-events: none;
-transform: scale(0.95);
-transition: opacity 0.6s ease 0.3s, transform 0.6s ease 0.3s;
-z-index: 1;
+width: 100%;
 }
 
 .memory-stage.active {
-position: relative;
-opacity: 1;
-pointer-events: auto;
-transform: scale(1);
+display: flex;
 }
 
 .progress-bar {
@@ -204,6 +196,7 @@ border-radius: 20px;
 padding: 16px 16px 24px;
 box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
 cursor: pointer;
+touch-action: manipulation;
 user-select: none;
 transition: transform 0.25s ease, opacity 0.25s ease;
 }
@@ -334,18 +327,18 @@ cursor: pointer;
 </div>
 
 <div class="keypad" id="keypad">
-<button class="key" data-num="1">1</button>
-<button class="key" data-num="2">2</button>
-<button class="key" data-num="3">3</button>
-<button class="key" data-num="4">4</button>
-<button class="key" data-num="5">5</button>
-<button class="key" data-num="6">6</button>
-<button class="key" data-num="7">7</button>
-<button class="key" data-num="8">8</button>
-<button class="key" data-num="9">9</button>
-<button class="key sub" id="clearBtn">초기화</button>
-<button class="key" data-num="0">0</button>
-<button class="key sub" id="delBtn">←</button>
+<button type="button" class="key" data-num="1">1</button>
+<button type="button" class="key" data-num="2">2</button>
+<button type="button" class="key" data-num="3">3</button>
+<button type="button" class="key" data-num="4">4</button>
+<button type="button" class="key" data-num="5">5</button>
+<button type="button" class="key" data-num="6">6</button>
+<button type="button" class="key" data-num="7">7</button>
+<button type="button" class="key" data-num="8">8</button>
+<button type="button" class="key" data-num="9">9</button>
+<button type="button" class="key sub" id="clearBtn">초기화</button>
+<button type="button" class="key" data-num="0">0</button>
+<button type="button" class="key sub" id="delBtn">←</button>
 </div>
 </section>
 
@@ -364,9 +357,6 @@ cursor: pointer;
 </div>
 
 <script>
-// =========================================================
-// ★ 여기만 원하는 내용으로 수정하세요! ★
-// =========================================================
 const CONFIG = {
 passcode: "1216",
 hint: "HINT : 4자리 숫자를 눌러보세요",
@@ -396,7 +386,6 @@ finalTitle: "생일 축하합니다!",
 finalMessage:
 "항상 묵묵히 챙겨주시고 응원해 주셔서 정말 감사해요.\n오늘 하루 세상에서 제일 편안하고 행복한 날 보내세요!"
 };
-// =========================================================
 
 let inputCode = "";
 let currentIndex = 0;
@@ -430,7 +419,7 @@ dot.classList.add("filled");
 
 function handleNumber(num) {
 if (isLocked || inputCode.length >= 4) return;
-inputCode += num;
+inputCode += String(num);
 updateDots();
 
 if (inputCode.length === 4) {
@@ -439,7 +428,7 @@ if (inputCode === CONFIG.passcode) {
 updateDots("success");
 statusText.textContent = "ACCESS GRANTED · 금고가 열립니다";
 setTimeout(() => {
-vaultBox.classList.add("unlocked");
+vaultBox.style.display = "none";
 initMemories();
 memoryStage.classList.add("active");
 }, 550);
@@ -458,24 +447,31 @@ isLocked = false;
 }
 }
 
-document.getElementById("keypad").addEventListener("click", (e) => {
-const btn = e.target.closest(".key");
-if (!btn) return;
-if (btn.dataset.num !== undefined) {
-handleNumber(btn.dataset.num);
-}
-});
-
-document.getElementById("clearBtn").addEventListener("click", () => {
+function clearCode() {
 if (isLocked) return;
 inputCode = "";
 updateDots();
-});
+statusText.textContent = CONFIG.hint;
+}
 
-document.getElementById("delBtn").addEventListener("click", () => {
+function deleteCode() {
 if (isLocked) return;
 inputCode = inputCode.slice(0, -1);
 updateDots();
+}
+
+document.querySelectorAll(".key[data-num]").forEach((btn) => {
+btn.addEventListener("click", () => handleNumber(btn.dataset.num));
+});
+
+document.getElementById("clearBtn").addEventListener("click", clearCode);
+document.getElementById("delBtn").addEventListener("click", deleteCode);
+
+window.addEventListener("keydown", (e) => {
+if (vaultBox.style.display === "none") return;
+if (/^[0-9]$`/.test(e.key)) handleNumber(e.key);
+if (e.key === "Backspace") deleteCode();
+if (e.key === "Escape") clearCode();
 });
 
 function initMemories() {
@@ -525,7 +521,7 @@ photoFrame.appendChild(img);
 if (index === CONFIG.memories.length - 1) {
 tapHint.textContent = "한 번 더 터치하면 마지막 메시지가 열려요 ✨";
 } else {
-tapHint.textContent = 사진을 터치하면 다음 시간으로 넘어가요 (${index + 1}/${CONFIG.memories.length}) →`;
+tapHint.textContent = 사진을 터치하면 다음 시간으로 넘어가요 (${index + 1}/${CONFIG.memories.length}) →;
 }
 }
 
